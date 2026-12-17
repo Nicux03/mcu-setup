@@ -1,106 +1,91 @@
-# 🔧 MCU-Entwicklung mit VS Code: STM32 · ESP32 · Arduino
+# MCU Development with VS Code: STM32, ESP32, Arduino
 
-> Ein Setup für Linux **und** Windows: **CMake** zum Bauen, **clangd** für Autovervollständigung und Hover-Doku, kurze Befehle im Terminal (`b`, `f`, `m`).
+Setup for embedded development on Linux and Windows. CMake builds the firmware, clangd provides autocompletion and hover docs in VS Code, and a few shell functions (`b`, `f`, `m`) cover building, flashing and the serial monitor.
 
-![Linux](https://img.shields.io/badge/Linux-Ubuntu_26.04-E95420?logo=ubuntu&logoColor=white)
-![Windows](https://img.shields.io/badge/Windows-10%2F11-0078D6?logo=windows&logoColor=white)
-![VS Code](https://img.shields.io/badge/VS_Code-clangd-007ACC?logo=visualstudiocode&logoColor=white)
-![CMake](https://img.shields.io/badge/Build-CMake_%2B_Ninja-064F8C?logo=cmake&logoColor=white)
+## Contents
 
----
+1. [Who is this setup for?](#who-is-this-setup-for)
+2. [Overview](#overview)
+3. [Cheat sheet](#cheat-sheet)
+4. [Linux setup (Ubuntu)](#linux-setup-ubuntu)
+5. [Windows setup](#windows-setup)
+6. [VS Code (both systems)](#vs-code-both-systems)
+7. [Starting a new project](#starting-a-new-project)
+8. [.gitignore](#gitignore)
+9. [Troubleshooting](#troubleshooting)
+10. [Updating and cleaning up](#updating-and-cleaning-up)
 
-## 📑 Inhalt
+## Who is this setup for?
 
-1. [Für wen ist dieses Setup?](#-für-wen-ist-dieses-setup)
-2. [Überblick](#-überblick)
-3. [Spickzettel für den Alltag](#-spickzettel-für-den-alltag)
-4. [Setup Linux (Ubuntu)](#-setup-linux-ubuntu)
-5. [Setup Windows](#-setup-windows)
-6. [VS Code (beide Systeme)](#-vs-code-beide-systeme)
-7. [Neues Projekt starten](#-neues-projekt-starten)
-8. [.gitignore](#-gitignore)
-9. [Fehlerbehebung](#-fehlerbehebung)
-10. [Updaten & Aufräumen](#-updaten--aufräumen)
+This setup uses the same tools the vendor IDEs and extensions are built on (CMake for ST, `idf.py` for Espressif), without an extra layer in between.
 
----
+### Good fit if you
 
-## 🎯 Für wen ist dieses Setup?
+- prefer working in the terminal and typing commands over clicking
+- want to understand what happens during a build (CMake, toolchain, linker script, flashing)
+- use Linux, or switch between Linux and Windows
+- work with several platforms (STM32, ESP32, Arduino) and want the same workflow for all of them
+- want fast, accurate code completion (clangd instead of Microsoft C/C++)
+- want to stay editor-independent: the same project also builds in Neovim, CLion, code-server or CI
+- work in a team where CMake, Git and the terminal are standard (e.g. ROS2, Formula Student)
+- want the latest framework versions directly from the vendor
 
-Dieses Setup ist das **„Profi-Fundament“**: Es nutzt direkt die Werkzeuge, auf denen auch die Hersteller-Tools aufbauen (CMake bei ST, `idf.py` bei Espressif), ohne zusätzliche Komfort-Schicht dazwischen.
+### Less suitable if you
 
-### ✅ Passt gut, wenn du …
-
-- gerne im **Terminal** arbeitest und Befehle lieber tippst als klickst
-- **verstehen willst, was beim Bauen passiert** (CMake, Toolchain, Linker-Script, Flashen)
-- **Linux** nutzt oder zwischen Linux und Windows wechselst
-- mehrere Plattformen (STM32, ESP32, Arduino) **mit demselben Ablauf** bedienen willst
-- **schnelles, genaues IntelliSense** willst (clangd statt Microsoft C/C++)
-- **unabhängig vom Editor** bleiben willst. Dasselbe Projekt baut auch in Neovim, CLion, code-server oder in CI/CD
-- in einem **Team oder Industrie-Umfeld** arbeitest bzw. dich darauf vorbereitest, wo CMake, Git und das Terminal Standard sind (z.B. ROS2, Formula Student)
-- immer die **aktuellsten Framework-Versionen** direkt vom Hersteller willst
-
-### ❌ Eher nicht, wenn du …
-
-| Du willst … | Dann besser |
+| You want | Better choice |
 |---|---|
-| möglichst **alles per Mausklick**, mit grafischen Menüs | offizielle Extensions: **STM32Cube for VS Code**, **ESP-IDF-Extension** |
-| **schnell etwas zusammenstecken** mit Arduino-Libraries | **PlatformIO** oder die **Arduino IDE** |
-| **viele verschiedene Boards** ohne Toolchain-Gedanken | **PlatformIO** |
-| **ein RTOS für alle Hersteller** (STM32, ESP32, nRF …) | **Zephyr RTOS** (`west`) |
-| eine **voll integrierte IDE** mit allem eingebaut | **CLion** (für Studenten gratis) oder **STM32CubeIDE** |
-| zum ersten Mal überhaupt programmieren | erst **Arduino IDE**, dann hierher wechseln |
+| to do everything through graphical menus | the official extensions: STM32Cube for VS Code, ESP-IDF extension |
+| to put something together quickly with Arduino libraries | PlatformIO or the Arduino IDE |
+| to use many different boards without dealing with toolchains | PlatformIO |
+| one RTOS for all vendors (STM32, ESP32, nRF, ...) | Zephyr RTOS (`west`) |
+| a fully integrated IDE | CLion (free for students) or STM32CubeIDE |
+| to program for the very first time | start with the Arduino IDE |
 
-> 💡 Die Wege schliessen sich nicht aus. Projekte aus diesem Setup sind normale CMake- bzw. ESP-IDF-Projekte und lassen sich jederzeit auch mit den offiziellen Extensions oder in CLion öffnen. Die Befehle `b`, `f` und `m` sind nur eine persönliche Abkürzung. Das Projekt selbst baut auch ohne sie.
+Projects created with this setup are plain CMake or ESP-IDF projects. They can also be opened with the official extensions or in CLion. The `b`, `f` and `m` commands are personal shortcuts; the projects build without them.
 
----
+## Overview
 
-## 🧭 Überblick
-
-| Plattform | Framework | Build | Flashen | Konfiguration |
+| Platform | Framework | Build | Flash | Configuration |
 |---|---|---|---|---|
-| **STM32** | STM32Cube HAL | CubeMX → CMake + Ninja | OpenOCD (Linux) / STM32CubeProgrammer (Windows) | STM32CubeMX |
-| **ESP32 / -C3 / -S3** | ESP-IDF | `idf.py` (CMake) | `idf.py flash` | `idf.py menuconfig` |
-| **Arduino (AVR)** | Arduino | PlatformIO | `pio run -t upload` | `platformio.ini` |
+| STM32 | STM32Cube HAL | CubeMX, CMake + Ninja | OpenOCD (Linux) / STM32CubeProgrammer (Windows) | STM32CubeMX |
+| ESP32 / C3 / S3 | ESP-IDF | `idf.py` (CMake) | `idf.py flash` | `idf.py menuconfig` |
+| Arduino (AVR) | Arduino | PlatformIO | `pio run -t upload` | `platformio.ini` |
 
-**Wie es zusammenspielt:**
+Build flow:
 
 ```
- CMakeLists.txt ──► CMake ──► Ninja ──► Cross-Compiler ──► firmware.elf ──► Board
-                     │
-                     └──► compile_commands.json ──► clangd ──► VS Code (Hover, Autocomplete)
+CMakeLists.txt -> CMake -> Ninja -> cross compiler -> firmware.elf -> board
+                    |
+                    +-> compile_commands.json -> clangd -> VS Code (hover, completion)
 ```
 
-**Extensions:** nur `clangd`, `CMake Tools` (optional) und `Cortex-Debug` (für das STM32-Debugging). Der Rest läuft über das Terminal.
+VS Code extensions: `clangd`, `CMake Tools` (optional) and `Cortex-Debug` (STM32 debugging). Everything else runs in the terminal.
 
-> **STM32CubeMX oder MX2?** Das klassische **STM32CubeMX** deckt alle gängigen Chips ab (F1, F4, G4, L4, H7 …). **MX2** brauchst du nur für die neuen HAL2-Serien (ab STM32C5).
+STM32CubeMX or MX2: the classic STM32CubeMX covers all common chips (F1, F4, G4, L4, H7, ...). MX2 is only needed for the newer HAL2 series (STM32C5 and later).
 
----
+## Cheat sheet
 
-## ⚡ Spickzettel für den Alltag
-
-| Befehl | Funktion |
+| Command | Description |
 |---|---|
-| `b` | **bauen**: erkennt ESP-IDF, PlatformIO oder CMake automatisch und aktualisiert dabei clangd |
-| `f` | **flashen** |
-| `m` | **serieller Monitor** (beenden mit `Ctrl+]` bzw. `Ctrl+T` `Ctrl+X`) |
-| `idf` | ESP-IDF-Umgebung laden |
-| `cubemx` | STM32CubeMX starten |
-| `newmcu esp32 <name>` | neues ESP32-Projekt aus der Vorlage |
-| `newmcu stm32 <name>` | neues STM32-Projekt aus der Vorlage |
-| `F5` in VS Code | STM32 debuggen (Breakpoints) |
+| `b` | build; detects ESP-IDF, PlatformIO or CMake and updates `compile_commands.json` for clangd |
+| `f` | flash |
+| `m` | serial monitor (quit with `Ctrl+]`, or `Ctrl+T` then `Ctrl+X`) |
+| `idf` | load the ESP-IDF environment |
+| `cubemx` | start STM32CubeMX |
+| `newmcu esp32 <name>` | new ESP32 project from the template |
+| `newmcu stm32 <name>` | new STM32 project from the template |
+| `F5` in VS Code | debug STM32 |
 
 ```bash
-# ESP32-C3: vom neuen Projekt zum blinkenden Board
-newmcu esp32 projekt && idf && idf.py set-target esp32c3 && b && f && m
+# ESP32-C3: new project to flashed board
+newmcu esp32 project && idf && idf.py set-target esp32c3 && b && f && m
 ```
 
----
+## Linux setup (Ubuntu)
 
-## 🐧 Setup Linux (Ubuntu)
+Copy each block into a terminal. All steps can be run more than once.
 
-> Alle Blöcke einfach ins Terminal kopieren (Kitty oder das VS-Code-Terminal). Jeder Schritt kann gefahrlos mehrmals ausgeführt werden.
-
-### 1. Pakete
+### 1. Packages
 
 ```bash
 sudo apt update
@@ -110,8 +95,7 @@ sudo apt install -y cmake ninja-build clangd git python3 python3-venv python3-pi
 sudo usermod -aG dialout "$USER"
 ```
 
-> ⏳ Das dauert ein paar Minuten, weil `gcc-arm-none-eabi` 1–2 GB gross ist.
-> ⚠️ Danach **einmal ab- und wieder anmelden**, sonst gibt es keinen Zugriff auf `/dev/ttyUSB*`. VS Code neu zu starten reicht nicht.
+`gcc-arm-none-eabi` is 1-2 GB, so this takes a few minutes. Log out and back in afterwards, otherwise there is no access to `/dev/ttyUSB*`. Restarting VS Code is not enough.
 
 ### 2. ESP-IDF
 
@@ -123,21 +107,20 @@ mkdir -p ~/esp && cd ~/esp
 cd ~
 ```
 
-> Den Chip-Typ **musst** du hier angeben. Der ESP32-C3 ist RISC-V und braucht eine andere Toolchain als der ESP32 oder S3 (Xtensa). Einen Chip später nachrüsten: `~/esp/esp-idf/install.sh esp32c6`.
-> Eine neuere Version (v6.x) installierst du mit einem anderen `-b`-Tag.
+The chip list matters: the ESP32-C3 is RISC-V and needs a different toolchain than the ESP32 and S3 (Xtensa). To add a chip later: `~/esp/esp-idf/install.sh esp32c6`. For a newer version (v6.x), use a different `-b` tag.
 
 ### 3. STM32CubeMX
 
-1. Von <https://www.st.com/stm32cubemx> die Linux-Version herunterladen (Login bei myST nötig).
-2. Den Installer starten und als Pfad `~/STM32CubeMX` wählen, also **nicht** den Ordner, in dem der Installer liegt.
-3. In CubeMX unter **Help → Manage embedded software packages** das Paket deiner Serie installieren (z.B. STM32F4).
+1. Download the Linux version from <https://www.st.com/stm32cubemx> (myST login required).
+2. Run the installer and choose `~/STM32CubeMX` as the install path, not the folder containing the installer.
+3. In CubeMX, open Help > Manage embedded software packages and install the package for your series (e.g. STM32F4).
 
-### 4. clangd global konfigurieren
+### 4. Global clangd configuration
 
 ```bash
 mkdir -p ~/.config/clangd
 cat > ~/.config/clangd/config.yaml <<'EOF'
-# Entfernt GCC-Flags, die clang nicht kennt (v.a. ESP32/Xtensa/RISC-V)
+# Remove GCC flags that clang does not understand (mainly ESP32 Xtensa/RISC-V)
 CompileFlags:
   Remove:
     - -mlongcalls
@@ -156,7 +139,7 @@ CompileFlags:
 EOF
 ```
 
-### 5. VS Code: Extensions und Settings
+### 5. VS Code extensions and settings
 
 ```bash
 code --install-extension llvm-vs-code-extensions.vscode-clangd
@@ -164,7 +147,7 @@ code --install-extension ms-vscode.cmake-tools
 code --install-extension marus25.cortex-debug
 ```
 
-Settings automatisch ergänzen (legt vorher ein Backup an):
+Merge the settings into the user `settings.json` (a backup is written to `settings.json.bak`):
 
 ```bash
 S=~/.config/Code/User/settings.json
@@ -181,11 +164,11 @@ d.update({
     "--background-index", "--header-insertion=never", "--clang-tidy"],
   "cmake.configureOnOpen": False,
 })
-json.dump(d, open(p, "w"), indent=2); print("✓ Settings ergänzt")
+json.dump(d, open(p, "w"), indent=2); print("Settings updated")
 EOF
 ```
 
-### 6. Shell-Befehle
+### 6. Shell commands
 
 ```bash
 for rc in ~/.zshrc ~/.bashrc; do
@@ -193,7 +176,7 @@ for rc in ~/.zshrc ~/.bashrc; do
   sed -i '/# >>> mcu-setup >>>/,/# <<< mcu-setup <<</d' "$rc"
   cat >> "$rc" <<'EOF'
 # >>> mcu-setup >>>
-alias idf='. $HOME/esp/esp-idf/export.sh >/dev/null && echo "✓ ESP-IDF geladen"'
+alias idf='. $HOME/esp/esp-idf/export.sh >/dev/null && echo "ESP-IDF loaded"'
 cubemx() { (cd ~/STM32CubeMX && nohup ./STM32CubeMX >/dev/null 2>&1 &) }
 
 _is_idf() { [[ -f sdkconfig || -f sdkconfig.defaults || -f main/CMakeLists.txt ]]; }
@@ -229,8 +212,8 @@ m() {
 
 newmcu() {
   local t="$HOME/dev/templates/$1"
-  [[ -d "$t" ]] || { echo "Vorlagen: $(ls ~/dev/templates)"; return 1; }
-  cp -r "$t" "./$2" && cd "$2" && git init -q && echo "✓ $2 erstellt"
+  [[ -d "$t" ]] || { echo "Templates: $(ls ~/dev/templates)"; return 1; }
+  cp -r "$t" "./$2" && cd "$2" && git init -q && echo "$2 created"
 }
 # <<< mcu-setup <<<
 EOF
@@ -238,71 +221,68 @@ done
 exec $SHELL
 ```
 
-Test: `type b f m newmcu cubemx` muss überall „shell function“ melden.
+Check with `type b f m newmcu cubemx`; each should be reported as a shell function.
 
-### 7. Vorlagen
+### 7. Templates
 
 ```bash
 mkdir -p ~/dev/templates
 
-# --- ESP32 ---
+# ESP32
 T=~/dev/templates/esp32
 [ -d $T ] || cp -r ~/esp/esp-idf/examples/get-started/blink $T
 rm -f $T/pytest_*.py $T/README.md $T/sdkconfig.defaults.esp32?*
 
-# --- STM32 ---
+# STM32
 T=~/dev/templates/stm32
 mkdir -p $T/.vscode
 echo "stm32f4x" > $T/.target
 ```
 
-Danach noch die [`.gitignore`](#-gitignore) in beide Vorlagen legen und die [`launch.json`](#stm32-debugging-launchjson) in `~/dev/templates/stm32/.vscode/` speichern.
+Then copy the [.gitignore](#gitignore) into both templates and save the [launch.json](#stm32-debugging-launchjson) in `~/dev/templates/stm32/.vscode/`.
 
----
+## Windows setup
 
-## 🪟 Setup Windows
+Everything runs natively in PowerShell (`Win+X` > Terminal), without WSL. WSL would require `usbipd-win` for USB access.
 
-> Alles läuft **nativ unter Windows** in der PowerShell, ohne WSL. Unter WSL bräuchtest du für USB `usbipd-win`, und das ist umständlicher.
-> Die Befehle führst du in **PowerShell** aus (`Win+X` → *Terminal*).
-
-### 1. Grundwerkzeuge mit winget
+### 1. Base tools via winget
 
 ```powershell
 winget install --id Git.Git -e
 winget install --id Microsoft.VisualStudioCode -e
 winget install --id Python.Python.3.12 -e
-winget install --id LLVM.LLVM -e          # enthält clangd
+winget install --id LLVM.LLVM -e          # includes clangd
 winget install --id Espressif.EIM -e      # ESP-IDF Installation Manager
 ```
 
-Danach PowerShell **neu öffnen**, damit `PATH` aktualisiert ist. Skripte musst du einmalig erlauben:
+Reopen PowerShell so `PATH` is updated, then allow local scripts once:
 
 ```powershell
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
-### 2. ESP-IDF mit EIM
+### 2. ESP-IDF via EIM
 
-1. **ESP-IDF Installation Manager** aus dem Startmenü starten.
-2. **Easy Installation** wählen. Für eine bestimmte Version oder einen eigenen Pfad nimmst du *Custom Installation*.
-3. Standardpfad: `C:\Espressif`. EIM installiert die Toolchains aller Chips, also auch die für den C3.
+1. Start the ESP-IDF Installation Manager from the Start menu.
+2. Choose Easy Installation. Use Custom Installation for a specific version or path.
+3. Default path: `C:\Espressif`. EIM installs the toolchains for all chips, including the C3.
 
-> USB-Treiber: Viele ESP32-Boards brauchen den **CP210x**- oder **CH340**-Treiber vom Hersteller. Der Port erscheint dann im Geräte-Manager als `COM3`, `COM4` usw.
+Many ESP32 boards need a CP210x or CH340 USB driver from the board manufacturer. The board then appears in Device Manager as `COM3`, `COM4`, etc.
 
-### 3. STM32: CubeMX + CubeCLT
+### 3. STM32: CubeMX and CubeCLT
 
-| Tool | Wofür | Download |
+| Tool | Purpose | Download |
 |---|---|---|
-| **STM32CubeMX** | Pins/Clocks konfigurieren, Code generieren | <https://www.st.com/stm32cubemx> |
-| **STM32CubeCLT** | ARM-GCC, CMake, Ninja, GDB, STM32CubeProgrammer, ST-LINK-GDB-Server, ST-Link-Treiber | <https://www.st.com/stm32cubeclt> |
+| STM32CubeMX | pin/clock configuration, code generation | <https://www.st.com/stm32cubemx> |
+| STM32CubeCLT | ARM GCC, CMake, Ninja, GDB, STM32CubeProgrammer, ST-LINK GDB server, ST-Link driver | <https://www.st.com/stm32cubeclt> |
 
-Beide mit den Standardpfaden installieren (`C:\ST\...`). Die CubeCLT trägt ihre Tools in den `PATH` ein. Prüfen kannst du das so:
+Install both with the default paths (`C:\ST\...`). CubeCLT adds its tools to `PATH`. Check:
 
 ```powershell
 arm-none-eabi-gcc --version; cmake --version; ninja --version; STM32_Programmer_CLI --version
 ```
 
-### 4. clangd global konfigurieren
+### 4. Global clangd configuration
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\clangd" | Out-Null
@@ -324,7 +304,7 @@ code --install-extension ms-vscode.cmake-tools
 code --install-extension marus25.cortex-debug
 ```
 
-`Ctrl+Shift+P` → **Preferences: Open User Settings (JSON)** öffnen und diese Einträge hinzufügen:
+Open `Ctrl+Shift+P` > Preferences: Open User Settings (JSON) and add:
 
 ```jsonc
 "C_Cpp.intelliSenseEngine": "disabled",
@@ -337,7 +317,7 @@ code --install-extension marus25.cortex-debug
 "terminal.integrated.defaultProfile.windows": "PowerShell"
 ```
 
-### 6. PowerShell-Befehle
+### 6. PowerShell commands
 
 ```powershell
 if (!(Test-Path $PROFILE)) { New-Item -ItemType File -Force $PROFILE | Out-Null }
@@ -345,8 +325,8 @@ $block = @'
 # >>> mcu-setup >>>
 function idf {
   $s = Get-ChildItem "C:\Espressif" -Recurse -Filter "Microsoft.*PowerShell_profile.ps1" -ErrorAction SilentlyContinue | Select-Object -First 1
-  if ($s) { . $s.FullName; Write-Host "✓ ESP-IDF geladen" }
-  else { Write-Host "Aktivierungsskript nicht gefunden – ESP-IDF-PowerShell aus dem Startmenü verwenden" }
+  if ($s) { . $s.FullName; Write-Host "ESP-IDF loaded" }
+  else { Write-Host "Activation script not found, use the ESP-IDF PowerShell from the Start menu" }
 }
 function cubemx { Start-Process "C:\Program Files\STMicroelectronics\STM32Cube\STM32CubeMX\STM32CubeMX.exe" }
 function _isIdf { (Test-Path sdkconfig) -or (Test-Path sdkconfig.defaults) -or (Test-Path main/CMakeLists.txt) }
@@ -378,10 +358,10 @@ function m([string]$port = "COM3", [int]$baud = 115200) {
   else { python -m serial.tools.miniterm $port $baud }
 }
 
-function newmcu([string]$typ, [string]$name) {
-  $t = "$HOME\dev\templates\$typ"
-  if (!(Test-Path $t)) { Write-Host "Vorlagen: $(Get-ChildItem $HOME\dev\templates -Name)"; return }
-  Copy-Item $t ".\$name" -Recurse; Set-Location $name; git init -q; Write-Host "✓ $name erstellt"
+function newmcu([string]$type, [string]$name) {
+  $t = "$HOME\dev\templates\$type"
+  if (!(Test-Path $t)) { Write-Host "Templates: $(Get-ChildItem $HOME\dev\templates -Name)"; return }
+  Copy-Item $t ".\$name" -Recurse; Set-Location $name; git init -q; Write-Host "$name created"
 }
 # <<< mcu-setup <<<
 '@
@@ -391,9 +371,9 @@ Set-Content $PROFILE ($content.TrimEnd() + "`r`n" + $block)
 . $PROFILE
 ```
 
-> Falls CubeMX woanders installiert ist, passt du den Pfad in `cubemx` an.
+If CubeMX is installed elsewhere, adjust the path in `cubemx`.
 
-### 7. Vorlagen
+### 7. Templates
 
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\dev\templates\stm32\.vscode" | Out-Null
@@ -403,24 +383,22 @@ if (!(Test-Path $T)) { Copy-Item "$env:IDF_PATH\examples\get-started\blink" $T -
 Remove-Item "$T\pytest_*.py", "$T\README.md", "$T\sdkconfig.defaults.esp32?*" -ErrorAction SilentlyContinue
 ```
 
-Dann noch die [`.gitignore`](#-gitignore) und die [`launch.json`](#stm32-debugging-launchjson) in die Vorlagen legen.
+Then copy the [.gitignore](#gitignore) and the [launch.json](#stm32-debugging-launchjson) into the templates.
 
----
+## VS Code (both systems)
 
-## 🧩 VS Code (beide Systeme)
-
-| Extension | Pflicht? | Wofür |
+| Extension | Required | Purpose |
 |---|---|---|
-| **clangd** | ✅ | Autovervollständigung, Hover, Go-to-Definition, Fehler im Editor |
-| **CMake Tools** | optional | Syntax in `CMakeLists.txt`, Build-Buttons |
-| **Cortex-Debug** | für STM32 | Breakpoints, Variablen, Register |
-| ~~C/C++ (Microsoft)~~ | ❌ | **nicht** als IntelliSense nutzen, stört clangd |
+| clangd | yes | completion, hover, go to definition, diagnostics |
+| CMake Tools | optional | `CMakeLists.txt` syntax, build buttons |
+| Cortex-Debug | for STM32 | breakpoints, variables, registers |
+| C/C++ (Microsoft) | no | do not use its IntelliSense together with clangd |
 
-**Wichtig:** Beim ersten Öffnen eines Ordners zeigt VS Code den **Restricted Mode** an, und darin ist clangd aus. Klick unten links auf **Restricted Mode → Trust**. Am besten vertraust du gleich dem übergeordneten Ordner `~/dev`.
+When a folder is opened for the first time, VS Code starts in Restricted Mode, which disables clangd. Click Restricted Mode > Trust in the status bar. Trusting the parent folder (`~/dev`) avoids the prompt for new projects.
 
-### STM32-Debugging (`launch.json`)
+### STM32 debugging (launch.json)
 
-In `~/dev/templates/stm32/.vscode/launch.json`:
+`~/dev/templates/stm32/.vscode/launch.json`:
 
 ```json
 {
@@ -452,7 +430,7 @@ In `~/dev/templates/stm32/.vscode/launch.json`:
 }
 ```
 
-Und `tasks.json` daneben:
+`tasks.json` in the same folder:
 
 ```json
 {
@@ -466,73 +444,69 @@ Und `tasks.json` daneben:
 }
 ```
 
-> Für einen anderen Chip als den F4 ersetzt du `stm32f4x` in `.target` und in `launch.json`, z.B. durch `stm32f1x`, `stm32g4x`, `stm32l4x` oder `stm32h7x`.
+For a chip other than the F4, replace `stm32f4x` in `.target` and `launch.json` (e.g. `stm32f1x`, `stm32g4x`, `stm32l4x`, `stm32h7x`).
 
----
-
-## 🚀 Neues Projekt starten
+## Starting a new project
 
 ### ESP32
 
 ```bash
-newmcu esp32 projekt
+newmcu esp32 project
 idf
-idf.py set-target esp32c3      # esp32 | esp32c3 | esp32s3 | …
+idf.py set-target esp32c3      # esp32 | esp32c3 | esp32s3 | ...
 b && f && m
 code .
 ```
 
-- LED-Pin und -Typ einstellen: `idf.py menuconfig` → **Example Configuration**. Beim C3 ist das meist `LED strip` bzw. `GPIO`, Pin **8**.
-- Die LED ist **active-low**, also ON und OFF vertauscht? Das ist bei vielen C3-Super-Mini-Boards so. Dann schreibst du `gpio_set_level(BLINK_GPIO, !s_led_state);`.
-- **Ohne Hardware** testen geht mit dem Emulator: `python $IDF_PATH/tools/idf_tools.py install qemu-xtensa`, danach `idf.py qemu monitor` (nur für den klassischen ESP32).
+- LED pin and type: `idf.py menuconfig` > Example Configuration. On most C3 boards this is `LED strip` or `GPIO` on pin 8.
+- If ON and OFF are swapped, the LED is active-low (common on C3 Super Mini boards). Use `gpio_set_level(BLINK_GPIO, !s_led_state);`.
+- Testing without hardware (classic ESP32 only): `python $IDF_PATH/tools/idf_tools.py install qemu-xtensa`, then `idf.py qemu monitor`.
 
 ### STM32
 
 ```bash
-newmcu stm32 projekt
+newmcu stm32 project
 cubemx
 ```
 
-1. **Board Selector** → Board wählen, z.B. `NUCLEO-F446RE`.
-2. **Project Manager**:
-   - *Project Name*: `projekt`
-   - *Project Location*: der Ordner **über** `projekt/`
-   - *Toolchain/IDE*: **CMake**
-3. **GENERATE CODE**, dann:
+1. Board Selector: choose a board, e.g. `NUCLEO-F446RE`.
+2. Project Manager:
+   - Project Name: `project`
+   - Project Location: the folder above `project/`
+   - Toolchain/IDE: CMake
+3. Generate Code, then:
 
 ```bash
 b && f
 code .
 ```
 
-### Arduino (AVR) mit PlatformIO
+### Arduino (AVR) with PlatformIO
 
 ```bash
 pio project init --board uno && b && f && m
 ```
 
-### Auf GitHub hochladen
+### Pushing to GitHub
 
 ```bash
 git add . && git commit -m "Init"
-gh repo create projekt --private --source=. --push
+gh repo create project --private --source=. --push
 ```
 
----
+## .gitignore
 
-## 🙈 .gitignore
-
-Diese Datei legst du in **beide Vorlagen** und in jedes Projekt:
+Use this in both templates and in every project:
 
 ```gitignore
 # Build
 build/
 compile_commands.json
 
-# clangd-Index
+# clangd index
 .cache/
 
-# ESP-IDF: heruntergeladene Komponenten & generierte Konfiguration
+# ESP-IDF: downloaded components and generated config
 managed_components/
 sdkconfig
 sdkconfig.old
@@ -548,34 +522,30 @@ sdkconfig.old
 .DS_Store
 ```
 
-**Was du committest:** `CMakeLists.txt`, `sdkconfig.defaults`, `dependencies.lock`, `main/`, `Core/`, `Drivers/`, die `.ioc`-Datei (CubeMX), `.target` und `.vscode/launch.json`.
+Files to commit: `CMakeLists.txt`, `sdkconfig.defaults`, `dependencies.lock`, `main/`, `Core/`, `Drivers/`, the CubeMX `.ioc` file, `.target` and `.vscode/launch.json`.
 
----
+## Troubleshooting
 
-## 🩺 Fehlerbehebung
-
-| Problem | Ursache | Lösung |
+| Problem | Cause | Fix |
 |---|---|---|
-| Kein Hover und keine Autovervollständigung | Restricted Mode / noch nie gebaut | **Trust** anklicken, einmal `b` |
-| Alles rot unterstrichen | `compile_commands.json` fehlt | `b`, danach `Ctrl+Shift+P` → *clangd: Restart language server* |
-| `stdint.h` nicht gefunden | clangd kennt den Compiler nicht | `--query-driver`-Pfad prüfen (`which arm-none-eabi-gcc` bzw. `where.exe`) |
-| `unknown argument: -mxyz` | GCC-Flag, das clang nicht kennt | in `config.yaml` unter `Remove` eintragen |
-| `This chip is ESP32-C3, not ESP32` | falscher Target-Chip | `idf.py set-target esp32c3` (Toolchain vorher mit `install.sh esp32c3`) |
-| `No serial ports found` / scannt `ttyS0–15` | kein Board erkannt | Datenkabel statt Ladekabel; `ls /dev/ttyUSB* /dev/ttyACM*` |
-| `Permission denied: /dev/ttyUSB0` | dialout-Gruppe nicht aktiv | `groups` prüfen, ab- und wieder anmelden |
-| `Failed to connect … Wrong boot mode` | Board geht nicht in den Flash-Modus | **BOOT** gedrückt halten, bis „Connecting…“ erscheint |
-| `Found 0 stlink programmers` | udev-Regeln (Linux) / Treiber (Windows) | `sudo udevadm control --reload-rules && sudo udevadm trigger` / CubeCLT neu installieren |
-| `cubemx` macht nichts | Alias zeigt auf den Ordner statt auf das Programm | Funktion aus Schritt 6 verwenden |
-| CubeMX startet nicht (Linux) | Java/Wayland | `_JAVA_AWT_WM_NONREPARENTING=1 GDK_BACKEND=x11 ~/STM32CubeMX/STM32CubeMX` |
-| Windows: `idf` findet nichts | EIM-Pfad weicht ab | ESP-IDF-PowerShell aus dem Startmenü nutzen oder den Pfad in `idf` anpassen |
-| Windows: Skripte blockiert | ExecutionPolicy | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
-| Monitor lässt sich nicht beenden | `]` auf der CH-Tastatur | `Ctrl+T`, dann `Ctrl+X` |
+| No hover or completion | Restricted Mode, or project not built yet | click Trust, run `b` once |
+| Everything underlined in red | `compile_commands.json` missing | run `b`, then `Ctrl+Shift+P` > clangd: Restart language server |
+| `stdint.h` not found | clangd cannot query the compiler | check the `--query-driver` path (`which arm-none-eabi-gcc` / `where.exe`) |
+| `unknown argument: -mxyz` | GCC flag unknown to clang | add it under `Remove` in `config.yaml` |
+| `This chip is ESP32-C3, not ESP32` | wrong target | `idf.py set-target esp32c3` (install the toolchain first: `~/esp/esp-idf/install.sh esp32c3`) |
+| `No serial ports found` / scans `ttyS0-15` | board not detected | use a data cable, not a charge-only cable; `ls /dev/ttyUSB* /dev/ttyACM*` |
+| `Permission denied: /dev/ttyUSB0` | dialout group not active | check `groups`, log out and back in |
+| `Failed to connect ... Wrong boot mode` | board does not enter download mode | hold BOOT until "Connecting..." appears |
+| `Found 0 stlink programmers` | udev rules (Linux) / driver (Windows) | `sudo udevadm control --reload-rules && sudo udevadm trigger` / reinstall CubeCLT |
+| `cubemx` does nothing | alias points to the folder, not the executable | use the function from step 6 |
+| CubeMX does not start (Linux) | Java on Wayland | `_JAVA_AWT_WM_NONREPARENTING=1 GDK_BACKEND=x11 ~/STM32CubeMX/STM32CubeMX` |
+| Windows: `idf` finds nothing | EIM path differs | use the ESP-IDF PowerShell from the Start menu or adjust the path in `idf` |
+| Windows: scripts blocked | execution policy | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+| Cannot quit the monitor | `]` is awkward on some layouts (e.g. Swiss German) | `Ctrl+T`, then `Ctrl+X` |
 
-Fehlerdetails von clangd findest du in VS Code unter **Output** → Dropdown **clangd**.
+clangd logs are in VS Code under Output > clangd.
 
----
-
-## 🔄 Updaten & Aufräumen
+## Updating and cleaning up
 
 ```bash
 # Linux
@@ -583,19 +553,17 @@ sudo apt update && sudo apt upgrade
 cd ~/esp/esp-idf && git fetch --tags && git checkout v6.1 \
   && git submodule update --init --recursive && ./install.sh esp32,esp32c3,esp32s3
 
-# Projekt neu bauen (nach einem Update oder bei komischen Fehlern)
+# Clean rebuild (after updates or on odd errors)
 rm -rf build && b
 
-# Programm auf dem ESP32 löschen
+# Erase the ESP32 flash
 idf.py erase-flash
 ```
 
 ```powershell
 # Windows
 winget upgrade --all
-# ESP-IDF: über EIM → Manage Installations
+# ESP-IDF: EIM > Manage Installations
 ```
 
----
-
-<sub>Projektstruktur: Vorlagen in `~/dev/templates/{esp32,stm32}` · clangd-Config in `~/.config/clangd/` bzw. `%LOCALAPPDATA%\clangd\` · Befehle in `~/.zshrc` bzw. `$PROFILE`</sub>
+Paths: templates in `~/dev/templates/{esp32,stm32}`, clangd config in `~/.config/clangd/` (Windows: `%LOCALAPPDATA%\clangd\`), shell functions in `~/.zshrc` (Windows: `$PROFILE`).
